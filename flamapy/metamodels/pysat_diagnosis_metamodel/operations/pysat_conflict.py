@@ -4,8 +4,11 @@ from flamapy.metamodels.pysat_diagnosis_metamodel.models import DiagnosisModel
 from flamapy.core.operations.descriptor import OperationDescriptor, Input
 from . import PySATAbstractIdentifier
 from .diagnosis.checker import ConsistencyChecker
-from .diagnosis.hsdag.hsdag import HSDAG
-from .diagnosis.hsdag.labeler.quickxplain_labeler import QuickXPlainParameters, QuickXPlainLabeler
+from flamapy.core.reasoning.hsdag.hsdag import HSDAG
+from flamapy.core.reasoning.hsdag.labeler.quickxplain_labeler import (
+    QuickXPlainParameters,
+    QuickXPlainLabeler,
+)
 
 
 class PySATConflict(PySATAbstractIdentifier):

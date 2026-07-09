@@ -22,8 +22,8 @@ from flamapy.metamodels.configuration_metamodel.models.configuration import Conf
 from flamapy.metamodels.pysat_metamodel.models.pysat_model import PySATModel
 
 from .diagnosis.checker import ConsistencyChecker
-from .diagnosis.quickxplain import QuickXPlain
-from .diagnosis.fastdiag import FastDiag
+from flamapy.core.reasoning.quickxplain import QuickXPlain
+from flamapy.core.reasoning.fastdiag import FastDiag
 
 
 Decision = tuple[str, bool]

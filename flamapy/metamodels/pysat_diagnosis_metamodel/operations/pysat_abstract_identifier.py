@@ -6,7 +6,7 @@ from flamapy.core.operations import Operation
 from flamapy.metamodels.configuration_metamodel.models import Configuration
 
 from .diagnosis.checker import ConsistencyChecker
-from .diagnosis.hsdag.hsdag import HSDAG
+from flamapy.core.reasoning.hsdag.hsdag import HSDAG
 from ..models.pysat_diagnosis_model import DiagnosisModel
 
 
