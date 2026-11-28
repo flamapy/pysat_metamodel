@@ -1,4 +1,4 @@
-from flamapy.metamodels.fm_metamodel.models import FeatureModel, ClauseSet
+from flamapy.metamodels.fm_metamodel.models import DEFAULT_CNF_METHOD, ClauseSet, FeatureModel
 from flamapy.metamodels.pysat_metamodel.transformations.fm_to_pysat import FmToPysat
 from ..models.pysat_diagnosis_model import DiagnosisModel
 
@@ -18,7 +18,7 @@ class FmToDiagPysat(FmToPysat):
     def get_destination_extension() -> str:
         return 'pysat_diagnosis'
 
-    def __init__(self, source_model: FeatureModel, cnf_method: str = 'distributive') -> None:
+    def __init__(self, source_model: FeatureModel, cnf_method: str = DEFAULT_CNF_METHOD) -> None:
         super().__init__(source_model, cnf_method)
         self.destination_model = DiagnosisModel()
 
@@ -30,6 +30,7 @@ class FmToDiagPysat(FmToPysat):
         model.variables = dict(clause_set.variables)
         model.features = dict(clause_set.features)
         model.auxiliary_variables = set(clause_set.auxiliary_variables)
+        model.cnf_method = self.cnf_method
         model.original_model = self.source_model
         # Clause → constraint mapping (root feature / relations / cross-tree constraints).
         for description, clauses in clause_set.clause_groups:

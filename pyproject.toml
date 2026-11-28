@@ -4,15 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "flamapy-sat"
-version = "2.6.0"
+version = "2.9.0"
 description = "flamapy-sat is a plugin to flamapy module"
 readme = "README.md"
 license = "GPL-3.0-or-later"
 authors = [{ name = "Flamapy", email = "flamapy@us.es" }]
 requires-python = ">=3.11"
 dependencies = [
-    "flamapy-fw~=2.6.0",
-    "flamapy-fm~=2.6.0",
+    "flamapy-fw~=2.9.0",
+    "flamapy-fm~=2.9.0",
     "python-sat~=0.1.7.dev1",
 ]
 
@@ -24,6 +24,16 @@ dev = [
     "mypy",
     "coverage",
 ]
+
+# The attribute-optimization test cross-checks the MaxSAT optimum with the z3 plugin.
+test = [
+    "pytest",
+    "flamapy-z3~=2.9.0",
+]
+
+[project.entry-points."flamapy.plugins"]
+pysat = "flamapy.metamodels.pysat_metamodel"
+pysat_diagnosis = "flamapy.metamodels.pysat_diagnosis_metamodel"
 
 [project.urls]
 Homepage = "https://github.com/flamapy/pysat_metamodel"

@@ -8,6 +8,12 @@ from .pysat_configuration_diagnosis import (
     PySATConfigurationRepair,
     PySATFeatureExplanation,
 )
+from .pysat_explanations import (
+    PySATExplainDeadFeature,
+    PySATExplainFalseOptional,
+    PySATExplainVoidModel,
+    PySATMinimalCorrections,
+)
 
 
 __all__ = [
@@ -16,5 +22,9 @@ __all__ = [
     'PySATConfigurationRepair',
     'PySATConflict',
     'PySATDiagnosis',
+    'PySATExplainDeadFeature',
+    'PySATExplainFalseOptional',
+    'PySATExplainVoidModel',
     'PySATFeatureExplanation',
+    'PySATMinimalCorrections',
 ]
