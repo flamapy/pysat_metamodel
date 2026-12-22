@@ -6,6 +6,9 @@ from flamapy.metamodels.configuration_metamodel.models.configuration import Conf
 from flamapy.core.operations import Filter
 from flamapy.core.operations.descriptor import OperationDescriptor, Input
 from flamapy.metamodels.pysat_metamodel.models.pysat_model import PySATModel
+from flamapy.metamodels.pysat_metamodel.operations.pysat_commonality import (
+    configuration_literals,
+)
 from flamapy.core.models import VariabilityModel
 
 
@@ -28,7 +31,6 @@ class PySATFilter(Filter):
     def __init__(self) -> None:
         self.filter_products: list[list[Any]] = []
         self.configuration = Configuration({})
-        self.solver = Solver(name='glucose3')
 
     def get_filter_products(self) -> list[list[Any]]:
         return self.filter_products
@@ -41,29 +43,12 @@ class PySATFilter(Filter):
 
     def execute(self, model: VariabilityModel) -> 'PySATFilter':
         model = cast(PySATModel, model)
-        self.configuration.check_elements(model.variables)
-
-        for clause in model.get_all_clauses():  # AC es conjunto de conjuntos
-            self.solver.add_clause(clause)  # añadimos la constraint
-
-        if not self.configuration.is_full:
-            assumptions = []
-            for feature, selected in self.configuration.elements.items():
-                if selected:
-                    assumptions.append(model.variables[feature])
-                else:
-                    assumptions.append(-model.variables[feature])
-        else:
-            assumptions = []
-            for feature in model.features.values():
-                if self.configuration.elements.get(feature, False):
-                    assumptions.append(model.variables[feature])
-                else:
-                    assumptions.append(-model.variables[feature])
+        assumptions = configuration_literals(model, self.configuration)
+        solver = Solver(name='glucose3', bootstrap_with=model.get_all_clauses().clauses)
 
         # Products are reported over the features: auxiliary (Tseytin) variables are neither
         # listed nor allowed to split one product into several.
-        for solution in model.enum_feature_models(self.solver, assumptions):
-            self.filter_products.append(model.selected_features(solution))
-        self.solver.delete()
+        self.filter_products = [model.selected_features(solution)
+                                for solution in model.enum_feature_models(solver, assumptions)]
+        solver.delete()
         return self

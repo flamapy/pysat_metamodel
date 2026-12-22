@@ -79,8 +79,7 @@ def _partial_configuration_assumptions(
     """Literals fixing the features decided in a partial configuration."""
     literals: list[int] = []
     if partial_configuration is not None:
-        for name, value in partial_configuration.elements.items():
-            variable = model.variables.get(name)
-            if variable is not None:
-                literals.append(variable if value else -variable)
+        for name, selected in partial_configuration.selections(model.variables).items():
+            variable = model.variables[name]
+            literals.append(variable if selected else -variable)
     return literals

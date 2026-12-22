@@ -19,7 +19,6 @@ class PySATConfigurations(Configurations, StreamingOperation):
 
     def __init__(self) -> None:
         self.result: list[Configuration] = []
-        self.solver = Solver(name='glucose3')
         self._interrupt_event: Optional[threading.Event] = None
 
     def set_interrupt_event(self, event: threading.Event) -> None:
@@ -34,13 +33,14 @@ class PySATConfigurations(Configurations, StreamingOperation):
     def execute(self, model: VariabilityModel) -> 'PySATConfigurations':
         sat_model = cast(PySATModel, model)
         self.result = list(
-            iter_configurations(self.solver, sat_model, self._interrupt_event))
+            iter_configurations(Solver(name='glucose3'), sat_model, self._interrupt_event))
         return self
 
     def iter_execute(self, model: VariabilityModel) -> Iterator[Configuration]:
         sat_model = cast(PySATModel, model)
+        self.result = []
         for configuration in iter_configurations(
-                self.solver, sat_model, self._interrupt_event):
+                Solver(name='glucose3'), sat_model, self._interrupt_event):
             self.result.append(configuration)
             yield configuration
 

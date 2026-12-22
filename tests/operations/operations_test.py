@@ -1,4 +1,7 @@
 
+import pytest
+
+from flamapy.core.exceptions import FlamaException
 from flamapy.metamodels.configuration_metamodel.models import Configuration
 from flamapy.metamodels.pysat_metamodel.models.pysat_model import PySATModel
 from flamapy.metamodels.pysat_metamodel.operations.pysat_core_features import (
@@ -1338,8 +1341,7 @@ def test_relationships_optional() -> None:
     ]
     expected_non_valid_products = [
         Configuration({"B": True}),
-        Configuration({"A": True, "H": True}),
-    ]  # TODO: Fix products with non-existent features being calculated as valid
+    ]
 
     run(
         model,
@@ -1354,6 +1356,12 @@ def test_relationships_optional() -> None:
         expected_valid_products,
         expected_non_valid_products,
     )
+
+    # A product with a feature that does not exist is an error, not an invalid product.
+    operation = PySATSatisfiableConfiguration()
+    operation.set_configuration(Configuration({"A": True, "H": True}))
+    with pytest.raises(FlamaException, match="not in the model: H"):
+        operation.execute(model)
 
 
 def test_relationships_optional_alternative() -> None:

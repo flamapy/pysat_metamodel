@@ -11,7 +11,6 @@ class PySATConfigurationsNumber(ConfigurationsNumber):
 
     def __init__(self) -> None:
         self.products_number = 0
-        self.solver = Solver(name='glucose3')
 
     def get_configurations_number(self) -> int:
         return self.products_number
@@ -22,12 +21,10 @@ class PySATConfigurationsNumber(ConfigurationsNumber):
     def execute(self, model: VariabilityModel) -> 'PySATConfigurationsNumber':
         model = cast(PySATModel, model)
 
-        for clause in model.get_all_clauses():  # AC es conjunto de conjuntos
-            self.solver.add_clause(clause)  # añadimos la constraint
+        solver = Solver(name='glucose3', bootstrap_with=model.get_all_clauses().clauses)
 
         # Counted over the features: models that differ only in auxiliary (Tseytin)
         # variables are one configuration (see PySATModel.enum_feature_models).
-        for _ in model.enum_feature_models(self.solver):
-            self.products_number += 1
-        self.solver.delete()
+        self.products_number = sum(1 for _ in model.enum_feature_models(solver))
+        solver.delete()
         return self

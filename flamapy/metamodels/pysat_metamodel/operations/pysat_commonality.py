@@ -34,9 +34,7 @@ def configuration_literals(model: PySATModel, configuration: Configuration) -> l
     """The literals a product must satisfy to include the configuration: the variable of every
     selected feature and the negated variable of every deselected one (every feature not in a
     full configuration counts as deselected). Unknown features are an error."""
-    configuration.check_elements(model.variables)
-    decided: dict[Any, bool] = {feature: configuration.is_selected(feature)
-                                for feature in configuration.elements}
+    decided: dict[Any, bool] = configuration.selections(model.variables)
     if configuration.is_full:
         for feature in model.variables:
             decided.setdefault(feature, False)

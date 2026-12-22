@@ -18,7 +18,6 @@ class PySATFalseOptionalFeatures(FalseOptionalFeatures):
 
     def __init__(self) -> None:
         self.result: list[Any] = []
-        self.solver = Solver(name='glucose3')
 
     def execute(self, model: VariabilityModel) -> 'PySATFalseOptionalFeatures':
         sat_model = cast(PySATModel, model)
@@ -52,10 +51,9 @@ class PySATFalseOptionalFeatures(FalseOptionalFeatures):
                 assert parent_variable is not None
                 pairs[(parent_variable, variable)] = feature.name
 
-        for clause in sat_model.get_all_clauses():
-            self.solver.add_clause(clause)
-        implied = implied_pairs(self.solver, set(pairs), sat_model.top_variable())
-        self.solver.delete()
+        solver = Solver(name='glucose3', bootstrap_with=sat_model.get_all_clauses().clauses)
+        implied = implied_pairs(solver, set(pairs), sat_model.top_variable())
+        solver.delete()
         return [name for pair, name in pairs.items() if pair in implied]
 
 

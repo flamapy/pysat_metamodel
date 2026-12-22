@@ -34,11 +34,8 @@ def _clauses_and_decisions(
 ) -> tuple[list[list[int]], list[tuple[int, str, bool]]]:
     clauses = [list(clause) for clause in model.get_all_clauses().clauses]
     decisions: list[tuple[int, str, bool]] = []
-    for name, value in configuration.elements.items():
-        variable = model.variables.get(name)
-        if variable is None:
-            continue
-        selected = bool(value)
+    for name, selected in configuration.selections(model.variables).items():
+        variable = model.variables[name]
         decisions.append((variable if selected else -variable, name, selected))
     return clauses, decisions
 

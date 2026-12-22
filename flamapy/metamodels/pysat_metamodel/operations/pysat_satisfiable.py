@@ -12,7 +12,6 @@ class PySATSatisfiable(Satisfiable):
 
     def __init__(self) -> None:
         self.result = False
-        self.solver = Solver(name='glucose3')
 
     def is_satisfiable(self) -> bool:
         return self.get_result()
@@ -22,7 +21,7 @@ class PySATSatisfiable(Satisfiable):
 
     def execute(self, model: VariabilityModel) -> 'PySATSatisfiable':
         sat_model = cast(PySATModel, model)
-        self.result = valid(self.solver, sat_model)
+        self.result = valid(Solver(name='glucose3'), sat_model)
         return self
 
 

@@ -20,7 +20,6 @@ class PySATSampling(Sampling):
         self.sample_size: int = 0
         self.with_replacement: bool = False
         self.partial_configuration: Configuration = None
-        self.solver = Solver(name='glucose3')
 
     def set_sample_size(self, sample_size: int) -> None:
         if sample_size < 0:
@@ -41,7 +40,7 @@ class PySATSampling(Sampling):
 
     def execute(self, model: VariabilityModel) -> 'PySATSampling':
         sat_model = cast(PySATModel, model)
-        self.result = sample(self.solver,
+        self.result = sample(Solver(name='glucose3'),
                              sat_model,
                              self.sample_size,
                              self.with_replacement,
@@ -88,8 +87,7 @@ def _partial_configuration_assumptions(
     """SAT assumptions fixing the features decided in a partial configuration."""
     assumptions: list[int] = []
     if partial_configuration is not None:
-        for name, value in partial_configuration.elements.items():
-            variable = model.variables.get(name)
-            if variable is not None:
-                assumptions.append(variable if value else -variable)
+        for name, selected in partial_configuration.selections(model.variables).items():
+            variable = model.variables[name]
+            assumptions.append(variable if selected else -variable)
     return assumptions
