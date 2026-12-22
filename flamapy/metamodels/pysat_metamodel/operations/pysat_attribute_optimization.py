@@ -1,4 +1,4 @@
-from typing import Any, Optional, cast
+from typing import Any, Mapping, Optional, cast
 
 from pysat.formula import WCNF
 from pysat.examples.rc2 import RC2
@@ -25,6 +25,13 @@ class PySATAttributeOptimization(AttributeOptimization):
         self._attributes: dict[str, OptimizationGoal] = {}
         self._result: list[Configuration] = []
         self._optimum: dict[str, float] = {}
+
+    @classmethod
+    def unsupported_input(cls, inputs: Mapping[str, Any]) -> Optional[str]:
+        objectives = inputs.get('objectives')
+        if objectives is not None and not isinstance(objectives, str) and len(objectives) != 1:
+            return f'optimizes one attribute, not {len(objectives)}'
+        return None
 
     def set_attributes(self, attributes: dict[str, OptimizationGoal]) -> None:
         self._attributes = attributes
