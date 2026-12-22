@@ -47,7 +47,7 @@ MANIFEST = PluginManifest(
                         (2000, 600000))),
         # PySATSampling returns valid configurations, but in the solver's fixed order instead of
         # uniformly at random (BDD sampling is uniform), so it is not the sample the operation
-        # promises: approximate, and the planner only takes it on allow_approximate.
+        # promises: approximate, so the planner never chooses it.
         'sampling': OperationCapability(
             exact=False,
             cost_curve=((50, 1), (500, 2), (2000, 6), (5000, 14), (10000, 27), (18616, 1500))),
