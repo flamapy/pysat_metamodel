@@ -15,6 +15,7 @@ Decisions are returned as ``(feature_name, selected)`` pairs.
 """
 from typing import Optional, cast
 
+from flamapy.core.exceptions import InvalidInput
 from flamapy.core.models import VariabilityModel
 from flamapy.core.operations import Operation
 from flamapy.core.operations.descriptor import OperationDescriptor, Input
@@ -30,8 +31,10 @@ Decision = tuple[str, bool]
 
 
 def _clauses_and_decisions(
-    model: PySATModel, configuration: Configuration
+    model: PySATModel, configuration: Optional[Configuration]
 ) -> tuple[list[list[int]], list[tuple[int, str, bool]]]:
+    if configuration is None:
+        raise InvalidInput('The configuration to analyse is not set: use set_configuration.')
     clauses = [list(clause) for clause in model.get_all_clauses().clauses]
     decisions: list[tuple[int, str, bool]] = []
     for name, selected in configuration.selections(model.variables).items():

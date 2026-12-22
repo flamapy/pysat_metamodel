@@ -29,7 +29,7 @@ class PySATAttributeOptimization(AttributeOptimization):
     @classmethod
     def unsupported_input(cls, inputs: Mapping[str, Any]) -> Optional[str]:
         objectives = inputs.get('objectives')
-        if objectives is not None and not isinstance(objectives, str) and len(objectives) != 1:
+        if isinstance(objectives, Mapping) and len(objectives) != 1:
             return f'optimizes one attribute, not {len(objectives)}'
         return None
 

@@ -1,5 +1,6 @@
 from typing import List, Dict
 
+from flamapy.core.exceptions import ElementNotFound
 from flamapy.metamodels.configuration_metamodel.models import Configuration
 
 from flamapy.metamodels.pysat_metamodel.models import PySATModel
@@ -179,7 +180,7 @@ class DiagnosisModel(PySATModel):
         config = [feat.name for feat in configuration.elements]
         for feat in config:
             if feat not in self.variables.keys():
-                raise KeyError(f'Feature {feat} is not in the model.')
+                raise ElementNotFound(f"Feature '{feat}' is not in the model.")
 
         for feat, value in configuration.elements.items():
             desc = ''

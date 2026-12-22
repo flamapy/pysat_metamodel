@@ -9,10 +9,11 @@ t-wise coverage it already has. The two directions verify each other: a covering
 must measure 100% coverage.
 """
 import threading
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, Optional, cast
 
-from flamapy.core.exceptions import FlamaException
+from flamapy.core.exceptions import FlamaException, InvalidInput
 from flamapy.core.models import VariabilityModel
 from flamapy.core.operations import Operation
 from flamapy.core.operations.descriptor import OperationDescriptor, Input
@@ -55,6 +56,9 @@ def _resolve_configurations(facade: Any, value: Any) -> list[Configuration]:
                 f"'{value}' is not a directory of configuration files; pass either a "
                 "directory path or a list of configurations.")
         value = sorted(str(item) for item in path.iterdir() if item.is_file())
+    if not isinstance(value, Iterable):
+        raise InvalidInput("The input 'configurations' must be a directory or a list of "
+                           f"configurations, not {value!r}.")
     return [facade._as_configuration(item) for item in value]  # pylint: disable=protected-access
 
 

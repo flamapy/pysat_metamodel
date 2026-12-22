@@ -152,11 +152,7 @@ class PySATExplainFalseOptional(Operation):
             raise FlamaException(
                 f"Feature '{self.feature}' is the root; it cannot be false-optional.")
         test_case = Configuration({parent.name: True, self.feature: False})
-        try:
-            self.result = _minimal_conflict(diag_model, test_case, self.solver_name)
-        except KeyError as error:
-            raise FlamaException(
-                f"Feature '{self.feature}' is not in the model.") from error
+        self.result = _minimal_conflict(diag_model, test_case, self.solver_name)
         return self
 
     def get_result(self) -> Explanation:
@@ -243,11 +239,7 @@ class PySATExplainDeadFeature(Operation):
     def execute(self, model: VariabilityModel) -> 'PySATExplainDeadFeature':
         diag_model = cast(DiagnosisModel, model)
         test_case = Configuration({self.feature: True})
-        try:
-            self.result = _minimal_conflict(diag_model, test_case, self.solver_name)
-        except KeyError as error:
-            raise FlamaException(
-                f"Feature '{self.feature}' is not in the model.") from error
+        self.result = _minimal_conflict(diag_model, test_case, self.solver_name)
         return self
 
     def get_result(self) -> Explanation:

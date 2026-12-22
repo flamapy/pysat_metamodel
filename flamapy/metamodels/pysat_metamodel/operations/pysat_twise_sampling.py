@@ -5,6 +5,7 @@ from typing import Any, Iterator, Optional, cast
 
 from pysat.solvers import Solver
 
+from flamapy.core.exceptions import InvalidInput
 from flamapy.core.models import VariabilityModel
 from flamapy.core.operations import Operation
 from flamapy.core.operations.descriptor import OperationDescriptor, Input
@@ -62,6 +63,11 @@ class PySATTWiseSampling(Operation):
         return self
 
 
+def _check_strength(t: int) -> None:
+    if t < 1:
+        raise InvalidInput(f"The strength 't' must be at least 1, not {t}.")
+
+
 def _satisfiable_targets(solver: Solver, feature_vars: list[int], t: int) -> list[tuple[int, ...]]:
     """Every satisfiable combination of ``t`` feature variables with each sign pattern, by one
     solver call per combination (quadratic in the features for t = 2: see `pairwise_cover`)."""
@@ -76,6 +82,7 @@ def _satisfiable_targets(solver: Solver, feature_vars: list[int], t: int) -> lis
 
 def satisfiable_targets(model: PySATModel, t: int) -> list[tuple[int, ...]]:
     """The satisfiable combinations of ``t`` feature literals (over distinct variables)."""
+    _check_strength(t)
     if t == 2:  # noqa: PLR2004
         return pairwise_cover(model)[1].pairs()
     solver = Solver(name='glucose3', bootstrap_with=list(model.get_all_clauses().clauses))
@@ -87,6 +94,7 @@ def satisfiable_targets(model: PySATModel, t: int) -> list[tuple[int, ...]]:
 
 def _twise_sample(model: PySATModel, t: int, seed: Optional[int] = None,
                   interrupt_event: Optional[threading.Event] = None) -> list[Configuration]:
+    _check_strength(t)
     if t == 2:  # noqa: PLR2004
         assignments = pairwise_sample(model, seed, interrupt_event)
         return [_to_configuration(model, assignment) for assignment in assignments]
