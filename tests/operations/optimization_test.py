@@ -4,12 +4,15 @@ import tempfile
 
 import pytest
 
+from flamapy.core.exceptions import FlamaException
 from flamapy.core.operations import OptimizationGoal
+from flamapy.metamodels.configuration_metamodel.models.configuration import Configuration
 from flamapy.metamodels.fm_metamodel.transformations import UVLReader
 from flamapy.metamodels.pysat_metamodel.transformations import FmToPysat
 from flamapy.metamodels.pysat_metamodel.operations.pysat_attribute_optimization import (
     PySATAttributeOptimization,
 )
+from flamapy.metamodels.pysat_metamodel.operations.pysat_filter import PySATFilter
 from flamapy.metamodels.pysat_metamodel.operations.pysat_minimum_configuration import (
     PySATMinimumConfiguration,
 )
@@ -87,3 +90,29 @@ def test_matches_z3_optimum():
         z3_op.execute(FmToZ3(fm).transform())
         z3_values = {values['Cost'] for _config, values in z3_op.get_result()}
         assert pysat_op.get_optimum()['Cost'] in z3_values
+
+
+def _model_from(text, tmp_path):
+    path = tmp_path / 'm.uvl'
+    path.write_text(text)
+    return FmToPysat(UVLReader(str(path)).transform()).transform()
+
+
+@pytest.mark.parametrize('attribute, message', [
+    ('Zz', '"Zz" not found in the model'), ('Name', '"Name" of feature "A" is String')])
+def test_an_attribute_that_cannot_be_added_is_an_error(attribute, message, tmp_path):
+    model = _model_from("features\n    R\n        optional\n            A {Name 'x'}\n", tmp_path)
+    operation = PySATAttributeOptimization()
+    operation.set_attributes({attribute: OptimizationGoal.MAXIMIZE})
+    with pytest.raises(FlamaException, match=message):
+        operation.execute(model)
+
+
+@pytest.mark.parametrize('is_full', [False, True])
+def test_filter_names_the_unknown_features(is_full, tmp_path):
+    configuration = Configuration({'Aa': True})
+    configuration.set_full(is_full)
+    operation = PySATFilter()
+    operation.set_configuration(configuration)
+    with pytest.raises(FlamaException, match=r"not in the model: Aa \(did you mean 'A'"):
+        operation.execute(_model_from('features\n    R\n        optional\n            A\n', tmp_path))

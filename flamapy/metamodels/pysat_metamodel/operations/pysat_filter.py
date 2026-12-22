@@ -41,6 +41,7 @@ class PySATFilter(Filter):
 
     def execute(self, model: VariabilityModel) -> 'PySATFilter':
         model = cast(PySATModel, model)
+        self.configuration.check_elements(model.variables)
 
         for clause in model.get_all_clauses():  # AC es conjunto de conjuntos
             self.solver.add_clause(clause)  # añadimos la constraint
@@ -53,12 +54,6 @@ class PySATFilter(Filter):
                 else:
                     assumptions.append(-model.variables[feature])
         else:
-            missing_features = [feature for feature in self.configuration.elements.keys()
-                                if feature not in model.variables.keys()]
-            if missing_features:
-                raise ValueError("The configuration contains features that are \
-                                 not present in the feature model.",
-                                 list(missing_features))
             assumptions = []
             for feature in model.features.values():
                 if self.configuration.elements.get(feature, False):

@@ -2,13 +2,10 @@ from typing import Any, cast
 
 from pysat.solvers import Solver
 
-from flamapy.core.exceptions import FlamaException
 from flamapy.core.operations import Commonality
 from flamapy.core.models import VariabilityModel
 from flamapy.metamodels.configuration_metamodel.models.configuration import Configuration
 from flamapy.metamodels.pysat_metamodel.models.pysat_model import PySATModel
-
-MAX_SHOWN = 10  # unknown features listed in the error message
 
 
 class PySATCommonality(Commonality):
@@ -37,11 +34,7 @@ def configuration_literals(model: PySATModel, configuration: Configuration) -> l
     """The literals a product must satisfy to include the configuration: the variable of every
     selected feature and the negated variable of every deselected one (every feature not in a
     full configuration counts as deselected). Unknown features are an error."""
-    unknown = [str(feature) for feature in configuration.elements if feature not in model.variables]
-    if unknown:
-        raise FlamaException(f'The configuration contains features that are not in the model: '
-                             f'{", ".join(unknown[:MAX_SHOWN])}'
-                             f'{", ..." if len(unknown) > MAX_SHOWN else ""}')
+    configuration.check_elements(model.variables)
     decided: dict[Any, bool] = {feature: configuration.is_selected(feature)
                                 for feature in configuration.elements}
     if configuration.is_full:

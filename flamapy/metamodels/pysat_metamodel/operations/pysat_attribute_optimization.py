@@ -68,10 +68,17 @@ def _feature_weights(feature_model: FeatureModel, attribute_name: str) -> dict[s
     weights: dict[str, float] = {}
     for feature in feature_model.get_features():
         for attribute in feature.get_attributes():
+            if attribute.name != attribute_name:
+                continue
             value = attribute.default_value
-            if attribute.name == attribute_name and isinstance(value, (int, float)) \
-                    and not isinstance(value, bool):
-                weights[feature.name] = float(value)
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                kind = attribute.attribute_type.value if attribute.attribute_type else 'untyped'
+                raise FlamaException(
+                    'Only numerical attributes (Integer, Real) can be optimized. Attribute '
+                    f'"{attribute_name}" of feature "{feature.name}" is {kind}.')
+            weights[feature.name] = float(value)
+    if not weights:
+        raise FlamaException(f'Attribute "{attribute_name}" not found in the model.')
     return weights
 
 
