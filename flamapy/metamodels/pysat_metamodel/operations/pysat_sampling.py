@@ -19,7 +19,7 @@ class PySATSampling(Sampling):
         self.result: list[Configuration] = []
         self.sample_size: int = 0
         self.with_replacement: bool = False
-        self.partial_configuration: Configuration = None
+        self.partial_configuration: Optional[Configuration] = None
 
     def set_sample_size(self, sample_size: int) -> None:
         if sample_size < 0:

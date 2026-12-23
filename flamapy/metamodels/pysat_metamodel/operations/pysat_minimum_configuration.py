@@ -32,7 +32,7 @@ class PySATMinimumConfiguration(Operation):
 
     def __init__(self) -> None:
         self._result: Optional[Configuration] = None
-        self.partial_configuration: Configuration = None
+        self.partial_configuration: Optional[Configuration] = None
 
     def set_partial_configuration(self, partial_configuration: Optional[Configuration]) -> None:
         self.partial_configuration = partial_configuration

@@ -1,5 +1,5 @@
 from abc import abstractmethod
-from typing import cast, List, Tuple
+from typing import cast, List, Optional, Tuple
 
 from flamapy.core.models import VariabilityModel
 from flamapy.core.operations import Operation
@@ -46,8 +46,8 @@ class PySATAbstractIdentifier(Operation):
 
     def __init__(self) -> None:
         self.result = False
-        self.configuration = None
-        self.test_case = None
+        self.configuration: Optional[Configuration] = None
+        self.test_case: Optional[Configuration] = None
         self.solver_name = 'glucose3'
         self.result_messages: List[str] = []
 

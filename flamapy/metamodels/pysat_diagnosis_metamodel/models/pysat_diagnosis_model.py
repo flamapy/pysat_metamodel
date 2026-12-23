@@ -1,4 +1,4 @@
-from typing import List, Dict
+from typing import List, Dict, Optional
 
 from flamapy.core.exceptions import ElementNotFound
 from flamapy.metamodels.configuration_metamodel.models import Configuration
@@ -69,8 +69,8 @@ class DiagnosisModel(PySATModel):
 
         return ','.join(diagnoses)
 
-    def prepare_diagnosis_task(self, configuration: Configuration = None,
-                               test_case: Configuration = None) -> None:
+    def prepare_diagnosis_task(self, configuration: Optional[Configuration] = None,
+                               test_case: Optional[Configuration] = None) -> None:
         """
         Execute this method after the model is built.
         If a configuration is given:
@@ -114,8 +114,8 @@ class DiagnosisModel(PySATModel):
         # self.set_b = []  # B = {}
         # ToDo: TBD
 
-    def _prepare_assumptions(self, configuration: Configuration = None,
-                             test_case: Configuration = None) -> None:
+    def _prepare_assumptions(self, configuration: Optional[Configuration] = None,
+                             test_case: Optional[Configuration] = None) -> None:
         assumption: List[int] = []
 
         # Assumption selectors start above every variable of the encoding: with Tseytin

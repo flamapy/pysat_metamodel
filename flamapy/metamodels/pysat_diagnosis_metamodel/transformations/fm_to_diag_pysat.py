@@ -20,7 +20,7 @@ class FmToDiagPysat(FmToPysat):
 
     def __init__(self, source_model: FeatureModel, cnf_method: str = DEFAULT_CNF_METHOD) -> None:
         super().__init__(source_model, cnf_method)
-        self.destination_model = DiagnosisModel()
+        self.destination_model: DiagnosisModel = DiagnosisModel()
 
     def transform(self) -> DiagnosisModel:
         clause_set = ClauseSet.from_feature_model(self.source_model, cnf_method=self.cnf_method)
