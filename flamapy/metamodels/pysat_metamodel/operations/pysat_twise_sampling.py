@@ -1,7 +1,8 @@
+import heapq
 import itertools
 import random
 import threading
-from typing import Any, Iterator, Optional, cast
+from typing import Any, Iterable, Iterator, Optional, cast
 
 from pysat.solvers import Solver
 
@@ -150,6 +151,9 @@ class PairCoverage:
         self.covered = [0] * self.size
         self.unsatisfiable = [0] * self.size
         self.impossible = 0
+        # The bit of the opposite of each feature literal
+        self._opposite = {literal: 1 << (self.index(literal) ^ 1)
+                          for var in self.feature_vars for literal in (var, -var)}
 
     def index(self, literal: int) -> int:
         return 2 * self._position[abs(literal)] + (1 if literal > 0 else 0)
@@ -162,12 +166,22 @@ class PairCoverage:
         """The literal indices of the feature literals of a solver model."""
         return [self.index(literal) for literal in assignment if abs(literal) in self._position]
 
+    def bits(self, assignment: list[int]) -> int:
+        """The feature literals of a solver model (a value for each variable, in order)."""
+        digits = ['10' if assignment[var - 1] > 0 else '01' for var in reversed(self.feature_vars)]
+        return int(''.join(digits), 2) if digits else 0
+
+    def opposites(self, literals: Iterable[int]) -> int:
+        """The literals that contradict the given ones, leaving out the auxiliary variables."""
+        result = 0
+        for literal in literals:
+            result |= self._opposite.get(literal, 0)
+        return result
+
     def mark(self, assignment: list[int]) -> list[int]:
         """Record every pair the assignment realizes; returns its literal indices."""
         indices = self.indices(assignment)
-        bits = 0
-        for index in indices:
-            bits |= 1 << index
+        bits = self.bits(assignment)
         for index in indices:
             self.covered[index] |= bits
         return indices
@@ -207,11 +221,12 @@ def pairwise_cover(model: PySATModel, seed: Optional[int] = None,
     and the pair bookkeeping (whose covered set is then exactly the satisfiable pairs).
 
     No pair is enumerated up front: the backbone rules out the pairs with an impossible literal,
-    seed models (the two extremes and random-phase ones) realize most pairs, and the greedy loop
-    only tests the pairs no model has realized, by unit propagation before a full solve, taking
-    every model the solver returns as coverage. A pair that fails on its own is unsatisfiable
-    and never tried again. ``seed`` permutes the literal order and the random phases, which
-    makes the result reproducible per seed and different across seeds.
+    the unit propagation of each literal rules out all the partners it excludes, and seed models
+    (the two extremes and random-phase ones) realize most pairs. The greedy loop only tests the
+    pairs that are left, by unit propagation before a full solve, taking every model the solver
+    returns as coverage. A pair that fails on its own is unsatisfiable and never tried again.
+    ``seed`` permutes the literal order and the random phases, which makes the result
+    reproducible per seed and different across seeds.
     """
     solver = Solver(name='glucose3', bootstrap_with=list(model.get_all_clauses().clauses))
     try:
@@ -223,6 +238,7 @@ def pairwise_cover(model: PySATModel, seed: Optional[int] = None,
             coverage.impossible |= 1 << coverage.index(-model.variables[name])
         for name in backbone['dead']:
             coverage.impossible |= 1 << coverage.index(model.variables[name])
+        _discard_implied(solver, coverage)
         rng = random.Random(0 if seed is None else seed)
         features = coverage.feature_vars
         assignments: list[list[int]] = []
@@ -252,6 +268,16 @@ def pairwise_cover(model: PySATModel, seed: Optional[int] = None,
         solver.delete()
 
 
+def _discard_implied(solver: Solver, coverage: PairCoverage) -> None:
+    """Record as unsatisfiable the pairs (k, m) where propagating k alone yields not m."""
+    for index in range(coverage.size):
+        if not (coverage.impossible >> index) & 1:
+            _, implied = solver.propagate(assumptions=[coverage.literal(index)])
+            for excluded in _bits(coverage.opposites(implied)):
+                coverage.unsatisfiable[index] |= 1 << excluded
+                coverage.unsatisfiable[excluded] |= 1 << index
+
+
 class _Growth:
     """One configuration being grown: the literals fixed so far and the last model found,
     which realizes every fixed pair."""
@@ -261,17 +287,35 @@ class _Growth:
         self.coverage = coverage
         self.current: list[int] = []
         self.fixed = 0        # literal indices fixed in the configuration
-        self.conflict = 0     # literal indices whose variable is fixed with the other sign
+        self.conflict = 0     # literal indices excluded by the fixed ones
+        self.implied: set[int] = set()  # literals already propagated from the fixed ones
         self.model: Optional[list[int]] = None
         self.model_bits = 0   # literal indices of the last model: its pairs need no test
         self.progress = False  # a pair fixed, or proven unsatisfiable on its own
 
-    def realized(self, index: int, partner: int) -> bool:
-        return bool((self.model_bits >> index) & 1 and (self.model_bits >> partner) & 1)
+    def excluded_partners(self, index: int) -> int:
+        """The literal indices that unit propagation rules out next to the fixed literals and
+        `index`: one call for all of them. Every literal, if `index` itself does not fit."""
+        coverage = self.coverage
+        literal = coverage.literal(index)
+        is_fixed = bool((self.fixed >> index) & 1)
+        if not is_fixed and literal in self.implied:
+            return self.conflict
+        possible, implied = self.solver.propagate(assumptions=[*self.current, literal])
+        if not possible:
+            self.conflict |= 1 << index
+            return (1 << coverage.size) - 1
+        added = set(implied) - self.implied
+        excluded = self.conflict | coverage.opposites(added)
+        if is_fixed:  # what the fixed literals exclude, whatever comes next
+            self.implied |= added
+            self.conflict = excluded
+        return excluded
 
-    def try_pair(self, index: int, partner: int) -> None:
+    def try_pair(self, index: int, partner: int) -> bool:
         """Fix the pair if it is satisfiable with the fixed literals (unit propagation first,
-        then a full solve); a pair unsatisfiable on its own is recorded as such."""
+        then a full solve); a pair unsatisfiable on its own is recorded as such. Returns whether
+        the pair was fixed."""
         coverage = self.coverage
         assumptions = [*self.current, coverage.literal(index), coverage.literal(partner)]
         satisfiable, _ = self.solver.propagate(assumptions=assumptions)
@@ -279,9 +323,7 @@ class _Growth:
             satisfiable = self.solver.solve(assumptions=assumptions)
         if satisfiable:
             self.model = self.solver.get_model()
-            self.model_bits = 0
-            for literal_index in coverage.indices(self.model):
-                self.model_bits |= 1 << literal_index
+            self.model_bits = coverage.bits(self.model)
             for literal_index in (index, partner):
                 if not (self.fixed >> literal_index) & 1:
                     self.current.append(coverage.literal(literal_index))
@@ -292,6 +334,7 @@ class _Growth:
             coverage.unsatisfiable[index] |= 1 << partner
             coverage.unsatisfiable[partner] |= 1 << index
             self.progress = True
+        return bool(satisfiable)
 
 
 def _grow_configuration(solver: Solver, coverage: PairCoverage,
@@ -302,9 +345,18 @@ def _grow_configuration(solver: Solver, coverage: PairCoverage,
     for index in order:
         if (coverage.impossible >> index) & 1 or (growth.conflict >> index) & 1:
             continue
-        for partner in _bits(coverage.uncovered_partners(index, growth.conflict)):
-            if not growth.realized(index, partner):
-                growth.try_pair(index, partner)
+        partners = coverage.uncovered_partners(index, growth.conflict)
+        if (growth.model_bits >> index) & 1:
+            partners &= ~growth.model_bits  # realized by the last model
+        if partners:
+            partners &= ~growth.excluded_partners(index)
+        while partners:
+            partner = (partners & -partners).bit_length() - 1
+            partners &= partners - 1
+            if growth.try_pair(index, partner):
+                partners &= ~growth.model_bits
+                if partners:
+                    partners &= ~growth.excluded_partners(index)
     return growth.model, growth.progress
 
 
@@ -320,26 +372,29 @@ def _reduce(assignments: list[list[int]], coverage: PairCoverage) -> list[list[i
     """Greedy set cover of the pairs the assignments realize, over the assignments."""
     candidates = []
     for assignment in assignments:
-        indices = coverage.indices(assignment)
-        bits = 0
-        for index in indices:
-            bits |= 1 << index
-        candidates.append((bits, indices))
+        candidates.append((coverage.bits(assignment), coverage.indices(assignment)))
     uncovered = [0] * coverage.size
     for bits, indices in candidates:
         for index in indices:
             uncovered[index] |= bits
+    def gain(position: int) -> int:
+        bits, indices = candidates[position]
+        return sum((bits & uncovered[index]).bit_count() for index in indices)
+
     chosen: list[int] = []
-    remaining = set(range(len(candidates)))
-    while remaining:
-        best = max(remaining, key=lambda position: sum(
-            (candidates[position][0] & uncovered[index]).bit_count()
-            for index in candidates[position][1]))
-        bits, indices = candidates[best]
-        if not any(bits & uncovered[index] for index in indices):
-            break
-        chosen.append(best)
-        remaining.discard(best)
+    # A gain only decreases as pairs get covered, so an outdated one is an upper bound: the best
+    # candidate is the first whose updated gain still comes first.
+    heap = [(-gain(position), position) for position in range(len(candidates))]
+    heapq.heapify(heap)
+    while heap and heap[0][0]:
+        position = heap[0][1]
+        updated = (-gain(position), position)
+        if updated != heap[0]:
+            heapq.heapreplace(heap, updated)
+            continue
+        heapq.heappop(heap)
+        chosen.append(position)
+        bits, indices = candidates[position]
         for index in indices:
             uncovered[index] &= ~bits
     return [assignments[position] for position in sorted(chosen)]
